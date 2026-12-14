@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './Formulario.css';
 
 // Defina a interface para a estrutura de dados da reserva
@@ -71,7 +71,7 @@ export default function FormularioAgendamento({ onAgendamentoSucesso, setAtualiz
     const [loadingDisponibilidade, setLoadingDisponibilidade] = useState(false);
 
     // Função para buscar a disponibilidade dos PCs
-    const fetchDisponibilidade = async () => {
+    const fetchDisponibilidade = useCallback(async () => {
         if (!dataInicial || diasNecessarios === '0' || !diasNecessarios || parseInt(diasNecessarios) > 15) {
             setPcsDisponiveis(TODOS_PCS);
             return;
@@ -96,7 +96,7 @@ export default function FormularioAgendamento({ onAgendamentoSucesso, setAtualiz
         } finally {
             setLoadingDisponibilidade(false);
         }
-    };
+    }, [dataInicial, diasNecessarios, pc]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -104,7 +104,7 @@ export default function FormularioAgendamento({ onAgendamentoSucesso, setAtualiz
         }, 500);
 
         return () => clearTimeout(timer);
-    }, [dataInicial, diasNecessarios, pc]);
+    }, [fetchDisponibilidade]);
 
     const getDisponibilidadeStatus = () => {
         if (loadingDisponibilidade) return ' (Verificando...)';
@@ -114,16 +114,16 @@ export default function FormularioAgendamento({ onAgendamentoSucesso, setAtualiz
     };
 
     // Função para forçar atualização da lista de PCs disponíveis
-    const forceAtualizarDisponibilidade = () => {
+    const forceAtualizarDisponibilidade = useCallback(() => {
         fetchDisponibilidade();
-    };
+    }, [fetchDisponibilidade]);
 
     // Expor a função para o componente pai, se fornecido
     useEffect(() => {
         if (setAtualizarDisponibilidade) {
             setAtualizarDisponibilidade(forceAtualizarDisponibilidade);
         }
-    }, [setAtualizarDisponibilidade, dataInicial, diasNecessarios, pc]);
+    }, [setAtualizarDisponibilidade, forceAtualizarDisponibilidade]);
 
     // Função de envio separada para ser reutilizada, agora com o tipo 'ReservationData'
     const sendReservation = async (data: ReservationData) => {
