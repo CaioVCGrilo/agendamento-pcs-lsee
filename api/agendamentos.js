@@ -286,12 +286,39 @@ export async function GET(request) {
             [today]
         );
 
+        const [agendamentosFinalizados] = await pool.execute(
+            `SELECT
+                 id,
+                 data_inicio,
+                 dias_necessarios,
+                 pc_numero,
+                 agendado_por
+             FROM (
+                 SELECT
+                     id,
+                     DATE_FORMAT(data_inicio, '%Y-%m-%d') AS data_inicio,
+                     dias_necessarios,
+                     pc_numero,
+                     agendado_por,
+                     ROW_NUMBER() OVER (
+                         PARTITION BY pc_numero
+                         ORDER BY DATE_ADD(data_inicio, INTERVAL dias_necessarios - 1 DAY) DESC, id DESC
+                     ) AS rn
+                 FROM agendamentos
+                 WHERE ativo = TRUE
+                   AND DATE_ADD(data_inicio, INTERVAL dias_necessarios - 1 DAY) < ?
+             ) AS finalizados
+             WHERE rn = 1
+             ORDER BY pc_numero ASC;`,
+            [today]
+        );
+
         const [totalResult] = await pool.execute(
             `SELECT COUNT(*) as total FROM agendamentos;`
         );
         const totalAgendamentos = totalResult[0].total;
 
-        return NextResponse.json({ agendamentos, totalAgendamentos }, { status: 200 });
+        return NextResponse.json({ agendamentos, agendamentosFinalizados, totalAgendamentos }, { status: 200 });
 
     } catch (error) {
         console.error('Erro ao buscar dados:', error);

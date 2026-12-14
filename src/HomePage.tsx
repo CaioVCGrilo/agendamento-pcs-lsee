@@ -13,6 +13,14 @@ const calcularDataTermino = (dataInicioStr: string, diasNecessarios: number): Da
     return data;
 };
 
+const getPcTagClass = (pcNumero: string): string => {
+    if (pcNumero.startsWith('PC 076')) return 'red';
+    if (pcNumero === 'PC 094') return 'blue';
+    if (pcNumero === 'PC 082') return 'orange';
+    if (pcNumero === 'PC 095') return 'purple';
+    return 'green';
+};
+
 interface Agendamento {
     id: number;
     data_inicio: string;
@@ -23,6 +31,7 @@ interface Agendamento {
 
 export default function HomePage() {
     const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
+    const [agendamentosFinalizados, setAgendamentosFinalizados] = useState<Agendamento[]>([]);
     const [totalAgendamentos, setTotalAgendamentos] = useState<number>(0);
     const [loading, setLoading] = useState(true);
 
@@ -41,6 +50,7 @@ export default function HomePage() {
             if (response.ok) {
                 const data = await response.json();
                 setAgendamentos(data.agendamentos || data);
+                setAgendamentosFinalizados(data.agendamentosFinalizados || []);
                 setTotalAgendamentos(data.totalAgendamentos || 0);
             }
         } catch (error) {
@@ -250,13 +260,7 @@ export default function HomePage() {
                                             <td data-label="Início">{dataInicioFormatada}</td>
                                             <td data-label="Término">{dataTerminoFormatada}</td>
                                             <td data-label="Nº PC">
-                                                <span className={`pc-tag ${
-                                                    agendamento.pc_numero.startsWith('PC 076') ? 'red' :
-                                                    agendamento.pc_numero === 'PC 094' ? 'blue' :
-                                                    agendamento.pc_numero === 'PC 082' ? 'orange' :
-                                                    agendamento.pc_numero === 'PC 095' ? 'purple' :
-                                                    'green'
-                                                }`}>
+                                                <span className={`pc-tag ${getPcTagClass(agendamento.pc_numero)}`}>
                                                     {agendamento.pc_numero}
                                                 </span>
                                             </td>
@@ -272,6 +276,47 @@ export default function HomePage() {
                                                     </button>
                                                 </div>
                                             </td>
+                                        </tr>
+                                    );
+                                })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    <h2 className="section-title" style={{ marginTop: '2rem' }}>
+                        Agendamentos Finalizados
+                    </h2>
+
+                    {loading ? (
+                        <p>Carregando agendamentos finalizados...</p>
+                    ) : (
+                        <div className="table-container">
+                            <table className="agendamentos-table">
+                                <thead>
+                                <tr>
+                                    <th>Início</th>
+                                    <th>Término</th>
+                                    <th>Nº PC</th>
+                                    <th>Agendado por</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {agendamentosFinalizados.map((agendamento) => {
+                                    const dataInicioFormatada = agendamento.data_inicio ? new Date(agendamento.data_inicio + 'T00:00:00').toLocaleDateString('pt-BR', {timeZone: 'UTC'}) : '';
+                                    const dataTermino = calcularDataTermino(agendamento.data_inicio, agendamento.dias_necessarios);
+                                    const dataTerminoFormatada = dataTermino.toLocaleDateString('pt-BR', {timeZone: 'UTC'});
+
+                                    return (
+                                        <tr key={agendamento.id}>
+                                            <td data-label="Início">{dataInicioFormatada}</td>
+                                            <td data-label="Término">{dataTerminoFormatada}</td>
+                                            <td data-label="Nº PC">
+                                                <span className={`pc-tag ${getPcTagClass(agendamento.pc_numero)}`}>
+                                                    {agendamento.pc_numero}
+                                                </span>
+                                            </td>
+                                            <td data-label="Agendado por">{agendamento.agendado_por}</td>
                                         </tr>
                                     );
                                 })}
